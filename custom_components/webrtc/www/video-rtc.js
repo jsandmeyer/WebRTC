@@ -140,6 +140,14 @@ export class VideoRTC extends HTMLElement {
          * @type {Object.<string,Function>}
          */
         this.onmessage = null;
+
+        /**
+         * [internal] Microphone state. Values: 0 - disabled, 1 - enabled, 2 - error
+         * @type {number}
+         */
+        this.micState = 0;
+
+        this.micTracks = [];
     }
 
     /**
@@ -549,9 +557,15 @@ export class VideoRTC extends HTMLElement {
      */
     async createOffer(pc) {
         try {
-            if (this.media.includes('microphone')) {
+            if (this.media.includes('microphone') || this.media.includes('togglemic')) {
+                this.micTracks = [];
                 const media = await navigator.mediaDevices.getUserMedia({audio: true});
                 media.getTracks().forEach(track => {
+                    this.micTracks.push(track);
+                    if (this.media.includes('togglemic') && this.micState !== 1) {
+                        track.enabled = false;
+                    }
+
                     pc.addTransceiver(track, {direction: 'sendonly'});
                 });
             }
@@ -666,6 +680,23 @@ export class VideoRTC extends HTMLElement {
         };
 
         this.send({type: 'mp4', value: this.codecs(this.video.canPlayType)});
+    }
+
+    async toggleMicrophone() {
+        if (this.micState > 0) {
+            this.micState = 0;
+        } else {
+            this.micState = 1;
+        }
+
+        for (const track of this.micTracks) {
+            try {
+                track.enabled = this.micState === 1;
+            } catch (e) {
+                console.warn(e);
+                this.micState = 2;
+            }
+        }
     }
 
     static btoa(buffer) {

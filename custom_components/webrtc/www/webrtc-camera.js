@@ -497,6 +497,7 @@ class WebRTCCamera extends VideoRTC {
                     <ha-icon class="fullscreen" icon="mdi:fullscreen"></ha-icon>
                     <ha-icon class="screenshot" icon="mdi:floppy"></ha-icon>
                     <ha-icon class="pictureinpicture" icon="mdi:picture-in-picture-bottom-right"></ha-icon>
+                    <ha-icon class="togglemic" icon="mdi:microphone-off"></ha-icon>
                     <span class="stream">${this.streamName}</span>
                     <span class="space"></span>
                     <ha-icon class="play" icon="mdi:play"></ha-icon>
@@ -561,6 +562,28 @@ class WebRTCCamera extends VideoRTC {
                 video.requestPictureInPicture().catch(console.warn);
             } else if (icon === 'mdi:rectangle') {
                 document.exitPictureInPicture().catch(console.warn);
+            } else if (icon === 'mdi:microphone' || icon === 'mdi:microphone-off' || icon === 'mdi:microphone-question') {
+                this.toggleMicrophone()
+                  .then(() => {
+                      switch (this.micState) {
+                          case 0:
+                              microphoneToggleButton.icon = 'mdi:microphone-off';
+                              microphoneToggleButton.style.color = 'white';
+                              break;
+                          case 1:
+                              microphoneToggleButton.icon = 'mdi:microphone';
+                              microphoneToggleButton.style.color = 'white';
+                              break;
+                          case 2:
+                              microphoneToggleButton.icon = 'mdi:microphone-question';
+                              microphoneToggleButton.style.color = 'red';
+                              break;
+                      }
+                  })
+                  .catch((e) => {
+                      console.warn(e);
+                  });
+
             } else if (ev.target.className === 'stream') {
                 this.nextStream(true);
                 ev.target.innerText = this.streamName;
@@ -589,6 +612,12 @@ class WebRTCCamera extends VideoRTC {
         });
         video.addEventListener('volumechange', () => {
             volume.icon = video.muted ? 'mdi:volume-mute' : 'mdi:volume-high';
+        });
+
+        const microphoneToggleButton = this.querySelector('.togglemic');
+
+        video.addEventListener('loadeddata', () => {
+            microphoneToggleButton.style.display = (this.pc && this.media.includes('togglemic')) ? 'block' : 'none';
         });
 
         const stream = this.querySelector('.stream');
