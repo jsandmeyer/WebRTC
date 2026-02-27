@@ -278,6 +278,15 @@ ptz:
 
 ## Two-way audio
 
+New in ???
+
+- Only for WebRTC mode where two-way audio is supported per 3.4.0 spec
+
+Instead of adding `microphone`, add `togglemic` to `media` param.
+Microphone will connect, but be muted by default.
+Press the microphone button to toggle the microphone's mute state.
+
+
 [New in v3.4.0](https://github.com/AlexxIT/WebRTC/releases/tag/v3.4.0).
 
 - Only for [supported sources](https://github.com/AlexxIT/go2rtc#two-way-audio) in go2rtc
