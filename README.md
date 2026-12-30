@@ -515,6 +515,8 @@ Instead of adding `microphone`, add `togglemic` to `media` param (requires `ui: 
 Microphone will connect, but be muted by default.
 Press the microphone button to toggle the microphone's mute state.
 
+In a [shared link](#cast-or-share-stream), add `&mode=webrtc&media=video,audio,togglemic` to the link address. The page shows its own microphone button, `ui` is not needed.
+
 ## Snapshots to Telegram
 
 See the [go2rtc Wiki](https://github.com/AlexxIT/go2rtc/wiki/Snapshot-to-Telegram).
@@ -523,7 +525,7 @@ See the [go2rtc Wiki](https://github.com/AlexxIT/go2rtc/wiki/Snapshot-to-Telegra
 
 The integration supports streaming to [Google Cast](https://www.home-assistant.io/integrations/cast/) devices, including Chromecast, supported Android TV devices and smart displays. Use the `webrtc.dash_cast` action.
 
-Use the `webrtc.create_link` action to create a temporary or permanent stream link without granting access to your Home Assistant account. Both `webrtc.create_link` and `webrtc.dash_cast` require administrator access when called with a user context. Existing public embed links retain their expiration and open limits. Treat shared links as secrets: anyone with a valid link can access the stream. Prefer limited lifetimes and access counts when sharing.
+Use the `webrtc.create_link` action to create a temporary or permanent stream link without granting access to your Home Assistant account. Both `webrtc.create_link` and `webrtc.dash_cast` require administrator access when called with a user context. Existing public embed links retain their expiration and open limits. Treat shared links as secrets: anyone with a valid link can access the stream. If the camera supports two-way audio, they can also talk through it, even if you did not add a microphone option to the link. Prefer limited lifetimes and access counts when sharing.
 
 See the [cast or share camera stream guide](https://github.com/AlexxIT/WebRTC/wiki/Cast-or-share-camera-stream).
 

@@ -18,9 +18,50 @@
         ha-card {
             display: block;
         }
+
+        #togglemic {
+            position: fixed;
+            z-index: 1;
+            top: 40px;
+            right: 10px;
+            padding: 10px;
+            border: 0;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            cursor: pointer;
+        }
+
+        #togglemic[hidden] {
+            display: none;
+        }
+
+        #togglemic svg {
+            display: block;
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+        }
+
+        #togglemic[aria-pressed="true"] {
+            background-color: #c62828;
+        }
+
+        #togglemic[aria-pressed="true"] .off {
+            display: none;
+        }
     </style>
 </head>
 <body>
+<button id="togglemic" type="button" aria-label="Microphone" aria-pressed="false" hidden>
+    <svg viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+        <path class="off" d="M4 4l16 16"></path>
+    </svg>
+</button>
 <script type="module">
     import '/webrtc/webrtc-camera.js';
 
@@ -34,7 +75,7 @@
     }
 
     const media = params.get('media');
-    if (media && media.split(',').every(v => ['video', 'audio', 'microphone'].includes(v))) {
+    if (media && media.split(',').every(v => ['video', 'audio', 'microphone', 'togglemic'].includes(v))) {
         config.media = media;
     }
 
@@ -49,6 +90,19 @@
     };
 
     document.body.appendChild(card);
+
+    // The card's own buttons need Home Assistant's icons, which this page doesn't load.
+    if (config.media && config.media.includes('togglemic')) {
+        const button = document.getElementById('togglemic');
+        card.video.addEventListener('loadeddata', () => {
+            // No tracks when the browser or the visitor refused the microphone.
+            button.hidden = !card.pc || !card.micTracks.length;
+        });
+        button.addEventListener('click', async () => {
+            await card.toggleMicrophone();
+            button.setAttribute('aria-pressed', String(card.micState === 1));
+        });
+    }
 </script>
 </body>
 </html>

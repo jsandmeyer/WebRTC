@@ -8,9 +8,21 @@ const html = fs.readFileSync(path.join(__dirname, '../custom_components/webrtc/w
 const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace(/^\s*import '\/webrtc\/webrtc-camera\.js';/m, '');
 
-function embed(params) {
+function target() {
+    const listeners = {};
+    return {listeners, addEventListener(type, listener) { listeners[type] = listener; }};
+}
+
+function embed(params, page = {}) {
     let config;
-    const card = {
+    const button = page.button = {
+        ...target(), hidden: true, attributes: {},
+        setAttribute(name, value) { this.attributes[name] = value; },
+    };
+    const card = page.card = {
+        video: target(),
+        micState: 0,
+        async toggleMicrophone() { this.micState = this.micState ? 0 : 1; },
         setConfig(value) {
             config = JSON.parse(JSON.stringify(value));
             assert.equal(Object.getPrototypeOf(value), vm.runInContext('Object.prototype', context));
@@ -23,6 +35,10 @@ function embed(params) {
             createElement(tag) {
                 assert.equal(tag, 'webrtc-camera');
                 return card;
+            },
+            getElementById(id) {
+                assert.equal(id, 'togglemic');
+                return button;
             },
             body: {appendChild(element) { assert.equal(element, card); }},
         },
@@ -41,6 +57,31 @@ test('embed accepts supported playback options with the right types', () => {
     assert.deepEqual(embed({url: 'link', mode: 'webrtc/tcp,mse', media: 'video,audio,microphone', muted: 'true'}),
         {url: 'link', mode: 'webrtc/tcp,mse', media: 'video,audio,microphone', muted: true});
     assert.deepEqual(embed({url: 'link', muted: 'false'}), {url: 'link', muted: false});
+});
+
+test('embed accepts the microphone toggle and shows its button only with a live microphone', async () => {
+    const page = {};
+    assert.deepEqual(embed({url: 'link', media: 'video,audio,togglemic'}, page),
+        {url: 'link', media: 'video,audio,togglemic'});
+    const {card, button} = page;
+
+    card.pc = {};
+    card.micTracks = [];
+    card.video.listeners.loadeddata();
+    assert.equal(button.hidden, true);
+
+    card.micTracks = [{}];
+    card.video.listeners.loadeddata();
+    assert.equal(button.hidden, false);
+
+    await button.listeners.click();
+    assert.equal(button.attributes['aria-pressed'], 'true');
+    await button.listeners.click();
+    assert.equal(button.attributes['aria-pressed'], 'false');
+
+    card.pc = null;
+    card.video.listeners.loadeddata();
+    assert.equal(button.hidden, true);
 });
 
 test('embed ignores invalid playback options', () => {
