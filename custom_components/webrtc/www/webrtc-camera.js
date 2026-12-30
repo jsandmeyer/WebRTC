@@ -340,6 +340,15 @@ class WebRTCCamera extends VideoRTC {
         stream.style.display = this.config.streams.length > 1 ? (icon ? 'inline-flex' : 'block') : 'none';
     }
 
+    /** Show the real microphone state, it outlives the button when the card is redrawn. */
+    updateMicUI() {
+        const mic = this.querySelector('.togglemic');
+        if (!mic) return;
+
+        mic.icon = ['mdi:microphone-off', 'mdi:microphone', 'mdi:microphone-question'][this.micState];
+        mic.style.color = this.micState === 2 ? 'red' : 'white';
+    }
+
     renderMain() {
         const shadow = this.shadowRoot || this.attachShadow({mode: 'open'});
         shadow.innerHTML = `
@@ -703,7 +712,7 @@ class WebRTCCamera extends VideoRTC {
                 .space {
                     flex: 1;
                 }
-                .volume {
+                .volume, .togglemic {
                     display: none;
                 }
                 .stream {
@@ -824,26 +833,7 @@ class WebRTCCamera extends VideoRTC {
             } else if (icon === 'mdi:rectangle') {
                 document.exitPictureInPicture().catch(console.warn);
             } else if (icon === 'mdi:microphone' || icon === 'mdi:microphone-off' || icon === 'mdi:microphone-question') {
-                this.toggleMicrophone()
-                  .then(() => {
-                      switch (this.micState) {
-                          case 0:
-                              microphoneToggleButton.icon = 'mdi:microphone-off';
-                              microphoneToggleButton.style.color = 'white';
-                              break;
-                          case 1:
-                              microphoneToggleButton.icon = 'mdi:microphone';
-                              microphoneToggleButton.style.color = 'white';
-                              break;
-                          case 2:
-                              microphoneToggleButton.icon = 'mdi:microphone-question';
-                              microphoneToggleButton.style.color = 'red';
-                              break;
-                      }
-                  })
-                  .catch((e) => {
-                      console.warn(e);
-                  });
+                this.toggleMicrophone().then(() => this.updateMicUI()).catch(console.warn);
             }
         });
 
@@ -877,6 +867,7 @@ class WebRTCCamera extends VideoRTC {
             microphoneToggleButton.style.display = (this.pc && this.media.includes('togglemic')) ? 'block' : 'none';
         });
 
+        this.updateMicUI();
         this.updateStreamUI();
     }
 
